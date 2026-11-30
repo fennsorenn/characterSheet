@@ -57,7 +57,9 @@ import {
   removeSourceLink,
   linkFor,
   sourceKey,
-  sourceStatuses
+  sourceStatuses,
+  fillSubclassSources,
+  unresolvedSubclasses
 } from '../character/sources.js';
 import type { SourceLink, Coin } from '../character/schema.js';
 import { currencyOf } from '../character/schema.js';
@@ -439,12 +441,34 @@ export const missingCharacterSources = derived(characterSources, ($s) =>
 );
 
 /**
- * Learn download links as a side effect of normal use: whenever the active
- * overlays change, any that this character references and that arrived from a
- * URL get recorded on the document. Guarded inside `captureSourceLinks`, so a
- * catalog change that teaches us nothing writes nothing.
+ * Chosen subclasses that aren't loaded and whose source was never recorded —
+ * missing content the sources list can't name. Empty while no catalog is
+ * loaded: without one, nothing is resolvable and everything would be flagged.
  */
-catalogState.subscribe(($cat) => captureSourceLinks($cat.overlays));
+export const unresolvedCharacterSubclasses = derived([store, catalogState], ([$c, $cat]) =>
+  $cat.catalog ? unresolvedSubclasses($c, $cat.catalog.classData.subclass) : []
+);
+
+/**
+ * Learn what the document can't say for itself, as a side effect of normal
+ * use: the source of each chosen subclass the catalog can resolve, then the
+ * download link of every referenced source that arrived from a URL. Runs when
+ * the catalog changes *and* when the character does, so a character opened in
+ * a browser that already has its sources gets them recorded on open. Both
+ * steps are guarded no-ops when there is nothing new, so an edit that teaches
+ * us nothing writes nothing.
+ */
+function learnSources() {
+  const cat = get(catalogState);
+  if (!cat.catalog) return;
+  const subclasses = cat.catalog.classData.subclass;
+  if (fillSubclassSources(get(store), subclasses) !== get(store)) {
+    update((c) => fillSubclassSources(c, subclasses));
+  }
+  captureSourceLinks(cat.overlays);
+}
+catalogState.subscribe(learnSources);
+store.subscribe(learnSources);
 
 export const character = { subscribe: store.subscribe };
 
@@ -649,10 +673,13 @@ export function addFeat(feat: CatalogRef) {
 export function removeFeat(index: number) {
   update((c) => ({ ...c, feats: c.feats.filter((_, n) => n !== index) }));
 }
-export function setSubclass(classIndex: number, subclass: string | undefined) {
+/** Choose (or clear) a class's subclass, recording which source it came from. */
+export function setSubclass(classIndex: number, subclass: string | undefined, source?: string) {
   update((c) => ({
     ...c,
-    classes: c.classes.map((cl, i) => (i === classIndex ? { ...cl, subclass } : cl))
+    classes: c.classes.map((cl, i) =>
+      i === classIndex ? { ...cl, subclass, subclassSource: subclass ? source : undefined } : cl
+    )
   }));
 }
 

@@ -24,6 +24,7 @@ export {
   fetchRepoFile,
   supportedProps,
   mergeRepoIndex,
+  findRepoSource,
   repoFileUrl,
   fetchSourceJson,
   propsByPath,

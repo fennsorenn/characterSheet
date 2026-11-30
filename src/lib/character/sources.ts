@@ -30,7 +30,10 @@ function allRefs(character: Character): CatalogRef[] {
 
   push(character.race);
   push(character.background);
-  for (const c of character.classes ?? []) push(c);
+  for (const c of character.classes ?? []) {
+    push(c);
+    if (c.subclass && c.subclassSource) push({ name: c.subclass, source: c.subclassSource });
+  }
   for (const f of character.feats ?? []) push(f);
   for (const i of character.inventory ?? []) push(i);
   for (const s of character.spells ?? []) push(s);
@@ -109,6 +112,69 @@ export function sourceStatuses(character: Character, loaded: Iterable<string>): 
 /** Referenced sources the catalog does not currently provide. */
 export function missingSources(character: Character, loaded: Iterable<string>): SourceStatus[] {
   return sourceStatuses(character, loaded).filter((s) => !s.loaded);
+}
+
+/** The catalog fields a subclass lookup needs. */
+export interface SubclassLike {
+  name: string;
+  shortName?: unknown;
+  className?: unknown;
+  source?: unknown;
+}
+
+const lc = (v: unknown) => String(v ?? '').toLowerCase();
+
+/**
+ * The catalog subclass a class's `subclass` name refers to, matched the way the
+ * rest of the sheet resolves it: same class, by short name or full name.
+ */
+export function findSubclass<T extends SubclassLike>(
+  subclasses: readonly T[],
+  className: string,
+  subclass: string
+): T | undefined {
+  return subclasses.find(
+    (s) =>
+      lc(s.className) === lc(className) &&
+      (lc(s.shortName) === lc(subclass) || lc(s.name) === lc(subclass))
+  );
+}
+
+/**
+ * Fill in `subclassSource` on every class whose subclass the catalog can
+ * resolve but whose source isn't recorded yet. Returns the same object when
+ * there is nothing to fill, so callers can skip a write.
+ */
+export function fillSubclassSources(character: Character, subclasses: readonly SubclassLike[]): Character {
+  let changed = false;
+  const classes = (character.classes ?? []).map((c) => {
+    if (!c.subclass || c.subclassSource) return c;
+    const source = findSubclass(subclasses, c.name, c.subclass)?.source;
+    if (!source) return c;
+    changed = true;
+    return { ...c, subclassSource: String(source) };
+  });
+  return changed ? { ...character, classes } : character;
+}
+
+/** A chosen subclass the sheet can neither resolve nor trace to a source. */
+export interface UnresolvedSubclass {
+  className: string;
+  subclass: string;
+}
+
+/**
+ * Subclasses that aren't in the catalog and have no recorded source — the
+ * case the sources list can't express, because there is no id to list. A
+ * subclass *with* a recorded source shows up as that source instead.
+ */
+export function unresolvedSubclasses(
+  character: Character,
+  subclasses: readonly SubclassLike[]
+): UnresolvedSubclass[] {
+  return (character.classes ?? [])
+    .filter((c) => c.subclass && !c.subclassSource && !findSubclass(subclasses, c.name, c.subclass))
+    .map((c) => ({ className: c.name, subclass: c.subclass! }));
 }
 
 /**

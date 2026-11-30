@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  findRepoSource,
   mergeRepoIndex,
   propsByPath,
   supportedProps,
@@ -75,5 +76,21 @@ describe('supportedProps', () => {
       props: ['class', 'subclass', 'spell', 'monster', 'book', 'foundryClass']
     };
     expect(supportedProps(source)).toEqual(['class', 'subclass', 'spell']);
+  });
+});
+
+describe('findRepoSource', () => {
+  const index = [
+    { sourceId: 'UAClericFate', path: 'collection/UA Fate.json', name: 'UA: Fate', abbreviations: ['UAF'], props: ['subclass'] },
+    { sourceId: 'ObojimaTallGrass', path: 'collection/Obojima.json', name: 'Obojima', abbreviations: [], props: ['race'] }
+  ];
+
+  it('finds a source by id, case-insensitively', () => {
+    expect(findRepoSource(index, 'uaclericfate')?.path).toBe('collection/UA Fate.json');
+  });
+
+  it('does not match abbreviations or blanks', () => {
+    expect(findRepoSource(index, 'UAF')).toBeUndefined();
+    expect(findRepoSource(index, '  ')).toBeUndefined();
   });
 });

@@ -46,6 +46,13 @@ export interface ClassEntry {
   source: string;
   level: number;
   subclass?: string;
+  /**
+   * Source of the chosen subclass. `subclass` alone is a name, which can't say
+   * which source to load when the subclass is missing; this can. Older
+   * documents lack it and get it filled in once a catalog that has the
+   * subclass sees them.
+   */
+  subclassSource?: string;
   /** Hit die faces for this class (d10 → 10), used by rest/level-up. */
   hitDie?: number;
 }

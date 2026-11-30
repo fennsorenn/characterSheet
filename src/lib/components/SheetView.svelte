@@ -9,6 +9,7 @@
   import DataImport from './DataImport.svelte';
   import QuickSearch from './QuickSearch.svelte';
   import CharacterSheet from './CharacterSheet.svelte';
+  import MissingSourcesBanner from './MissingSourcesBanner.svelte';
   import PrintView from './print/PrintView.svelte';
   import BrowseImport from './import/BrowseImport.svelte';
   import SpellPicker from './SpellPicker.svelte';
@@ -42,6 +43,7 @@
   {/if}
 
   {#if $catalogState.catalog}
+    <MissingSourcesBanner />
     <QuickSearch />
   {/if}
 

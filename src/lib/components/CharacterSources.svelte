@@ -1,10 +1,13 @@
 <script lang="ts">
   import {
     characterSources,
+    missingCharacterSources,
+    unresolvedCharacterSubclasses,
     recordSourceLink,
     forgetSourceLink
   } from '../stores/character.js';
-  import { addOverlayFromUrl } from '../stores/catalog.js';
+  import { planMissing } from '../stores/sourceLoader.js';
+  import SourceLoadButton from './SourceLoadButton.svelte';
 
   /**
    * The content sources this character depends on, and whether they are here.
@@ -13,25 +16,14 @@
    * an entry up but not to obtain one — so opening a character on a device that
    * never loaded a given brew silently renders unresolved refs with no clue
    * where they came from. This panel makes the dependency explicit and, when
-   * the document carries a link, one click away from fixed.
+   * the source can be found (a saved link, or the 5etools repos), one click
+   * away from fixed.
    */
 
-  let busy = $state<string | null>(null);
-  let failed = $state<Record<string, string>>({});
+  $effect(() => planMissing($missingCharacterSources));
+
   let editing = $state<string | null>(null);
   let draft = $state('');
-
-  async function download(id: string, url: string) {
-    busy = id;
-    failed = { ...failed, [id]: '' };
-    try {
-      await addOverlayFromUrl(url);
-    } catch (e) {
-      failed = { ...failed, [id]: e instanceof Error ? e.message : String(e) };
-    } finally {
-      busy = null;
-    }
-  }
 
   function startEdit(id: string, url: string | undefined) {
     editing = id;
@@ -48,7 +40,7 @@
 
 <section class="sources">
   <h3>Content sources</h3>
-  {#if $characterSources.length === 0}
+  {#if $characterSources.length === 0 && $unresolvedCharacterSubclasses.length === 0}
     <p class="none">This character uses no catalog content yet.</p>
   {:else}
     <ul>
@@ -67,15 +59,8 @@
               <span class="state">Loaded</span>
             {:else if editing === s.id}
               <!-- no-op: the editor below owns this row -->
-            {:else if s.url}
-              <button
-                onclick={() => download(s.id, s.url!)}
-                disabled={busy === s.id}
-              >
-                {busy === s.id ? 'Downloading…' : 'Download'}
-              </button>
             {:else}
-              <span class="state warn">No link</span>
+              <SourceLoadButton id={s.id} />
             {/if}
             <button class="link" onclick={() => startEdit(s.id, s.url)}>
               {s.url ? 'Edit link' : 'Add link'}
@@ -100,9 +85,17 @@
             </div>
           {/if}
 
-          {#if failed[s.id]}
-            <p class="error">{failed[s.id]}</p>
-          {/if}
+        </li>
+      {/each}
+      {#each $unresolvedCharacterSubclasses as u (u.className + u.subclass)}
+        <li class="missing">
+          <div class="row">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="name">
+              <strong>{u.className} subclass “{u.subclass}”</strong>
+              <span class="meta">Source unknown — not in the loaded data, and chosen before sources were recorded</span>
+            </span>
+          </div>
         </li>
       {/each}
     </ul>
@@ -127,10 +120,8 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn, #c98a00); flex: none; }
   .dot.ok { background: var(--ok, #2e9e5b); }
   .state { font-size: 0.8rem; color: var(--muted, #777); }
-  .state.warn { color: var(--warn, #c98a00); }
   .editor { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
   .editor input { flex: 1; min-width: 0; }
-  .error { color: var(--danger, #c0392b); font-size: 0.8rem; margin: 0.3rem 0 0; }
   .none, .hint { font-size: 0.8rem; color: var(--muted, #777); margin: 0; }
   button.link { background: none; border: none; padding: 0; color: var(--accent, #36c); cursor: pointer; font-size: 0.8rem; }
   button.link.danger { color: var(--danger, #c0392b); }

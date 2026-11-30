@@ -6,7 +6,9 @@ import {
   missingSources,
   setSourceLink,
   removeSourceLink,
-  linkFor
+  linkFor,
+  fillSubclassSources,
+  unresolvedSubclasses
 } from './sources.js';
 
 const elli = () =>
@@ -104,5 +106,48 @@ describe('removeSourceLink', () => {
   it('drops the link by id, case-insensitively', () => {
     const c = setSourceLink(elli(), { id: 'ObojimaTallGrass', url: 'https://a.example/x.json' });
     expect(removeSourceLink(c, 'obojimatallgrass').sources).toEqual([]);
+  });
+});
+
+describe('subclass sources', () => {
+  const catalog = [
+    { name: 'Fate Domain', shortName: 'Fate (UA)', className: 'Cleric', source: 'UAClericFate' },
+    { name: 'Life Domain', shortName: 'Life', className: 'Cleric', source: 'XPHB' }
+  ];
+  const cassius = (extra: Record<string, unknown> = {}) =>
+    createCharacter({
+      name: 'Cassius',
+      classes: [{ name: 'Cleric', source: 'XPHB', level: 15, hitDie: 8, subclass: 'Fate (UA)', ...extra }]
+    });
+
+  it('counts a recorded subclass source as a referenced source', () => {
+    expect(referencedSources(cassius({ subclassSource: 'UAClericFate' }))).toEqual(['XPHB', 'UAClericFate']);
+    expect(missingSources(cassius({ subclassSource: 'UAClericFate' }), ['xphb']).map((s) => s.id)).toEqual([
+      'UAClericFate'
+    ]);
+  });
+
+  it('fills in the source of a subclass the catalog can resolve', () => {
+    const filled = fillSubclassSources(cassius(), catalog);
+    expect(filled.classes[0].subclassSource).toBe('UAClericFate');
+  });
+
+  it('returns the same document when there is nothing to fill', () => {
+    const missing = cassius();
+    expect(fillSubclassSources(missing, [])).toBe(missing);
+    const known = cassius({ subclassSource: 'Elsewhere' });
+    expect(fillSubclassSources(known, catalog)).toBe(known);
+  });
+
+  it('only matches a subclass of the same class', () => {
+    const wrongClass = [{ ...catalog[0], className: 'Wizard' }];
+    expect(fillSubclassSources(cassius(), wrongClass).classes[0].subclassSource).toBeUndefined();
+  });
+
+  it('flags a subclass that is neither loaded nor traceable to a source', () => {
+    expect(unresolvedSubclasses(cassius(), [])).toEqual([{ className: 'Cleric', subclass: 'Fate (UA)' }]);
+    // Resolvable, or carrying its source (so the sources list names it): not flagged.
+    expect(unresolvedSubclasses(cassius(), catalog)).toEqual([]);
+    expect(unresolvedSubclasses(cassius({ subclassSource: 'UAClericFate' }), [])).toEqual([]);
   });
 });

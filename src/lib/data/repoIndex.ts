@@ -122,6 +122,16 @@ export function mergeRepoIndex(
   return out;
 }
 
+/**
+ * Find a source by id in a fetched repo index, case-insensitively like every
+ * source comparison in the app. Abbreviations are deliberately not matched:
+ * content refs carry the full source id, and a short tag can collide.
+ */
+export function findRepoSource(index: readonly RepoSource[], id: string): RepoSource | undefined {
+  const key = id.trim().toLowerCase();
+  return key ? index.find((s) => s.sourceId.toLowerCase() === key) : undefined;
+}
+
 /** Fetch and merge a repo's index into a browsable source list. */
 export async function fetchRepoIndex(config: RepoConfig): Promise<RepoSource[]> {
   const base = `${rawBase(config)}/_generated`;

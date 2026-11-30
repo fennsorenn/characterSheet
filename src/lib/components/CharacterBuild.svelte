@@ -28,6 +28,15 @@
     ($catalogState.catalog?.classData.subclass ?? []).filter(
       (s) => String(s.className).toLowerCase() === className.toLowerCase()
     );
+
+  // The stored value is the subclass's short name, which several sources can
+  // share (PHB and XPHB both have "Life"), so the source is taken from the exact
+  // option picked — the character needs it to name the subclass if it goes missing.
+  function pickSubclass(index: number, className: string, select: HTMLSelectElement) {
+    const sc = subclassesFor(className)[select.selectedIndex - 1];
+    if (!sc) return setSubclass(index, undefined);
+    setSubclass(index, String(sc.shortName ?? sc.name), String(sc.source));
+  }
 </script>
 
 <section class="block" data-variant={variant}>
@@ -85,7 +94,7 @@
               class="sub"
               value={cls.subclass ?? ''}
               title="Subclass"
-              onchange={(e) => setSubclass(i, (e.target as HTMLSelectElement).value || undefined)}
+              onchange={(e) => pickSubclass(i, cls.name, e.target as HTMLSelectElement)}
             >
               <option value="">subclass…</option>
               {#each subclassesFor(cls.name) as sc}
