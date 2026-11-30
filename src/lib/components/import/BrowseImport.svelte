@@ -17,6 +17,8 @@
   } from '../../data/index.js';
   import { iconForItem, iconForSchool, spellTags } from '../../character/index.js';
   import { openVariantPicker } from '../../stores/variantPicker.js';
+  import { detailContent } from '../../render/detail.js';
+  import { renderEntriesHtml } from '../../render/entries.js';
   import Icon from '../Icon.svelte';
   import UiIcon from '../UiIcon.svelte';
 
@@ -28,6 +30,8 @@
   let name = $state('');
   let selected = $state<Selection>({});
   let added = $state<Set<string>>(new Set());
+  // Rows whose full description is shown, by key(); clicking a row toggles it.
+  let expanded = $state<Set<string>>(new Set());
 
   const catalog = $derived($catalogState.catalog);
   const categories = $derived(
@@ -43,6 +47,7 @@
     category = c;
     selected = {};
     name = '';
+    expanded = new Set();
   }
 
   function toggle(facetKey: string, value: string) {
@@ -72,6 +77,22 @@
     else if (category === 'background') setBackground(ref);
     else if (category === 'class') addClass({ ...ref, hitDie: (e.hd as { faces?: number } | undefined)?.faces });
     added = new Set(added).add(key(e));
+  }
+
+  function toggleExpanded(e: NamedEntry) {
+    const next = new Set(expanded);
+    next.has(key(e)) ? next.delete(key(e)) : next.add(key(e));
+    expanded = next;
+  }
+
+  // Spells and items get the detail window's meta lines; everything else just
+  // its rendered entries.
+  function description(e: NamedEntry): { meta: { label: string; value: string }[]; html: string } {
+    if (category === 'spell' || category === 'item') {
+      const c = detailContent(category, e);
+      return { meta: c.meta, html: c.html };
+    }
+    return { meta: [], html: renderEntriesHtml(e.entries) };
   }
 
   // Per-category row helpers.
@@ -131,7 +152,12 @@
             {:else if category === 'spell'}
               <span class="ic"><Icon name={iconForSchool(e.school)} /></span>
             {/if}
-            <div class="info">
+            <button
+              class="info"
+              aria-expanded={expanded.has(key(e))}
+              title={expanded.has(key(e)) ? 'Hide description' : 'Show description'}
+              onclick={() => toggleExpanded(e)}
+            >
               <span class="nm">{e.name}</span>
               <span class="meta">
                 {#if category === 'item'}
@@ -149,7 +175,7 @@
                   {/each}
                 </span>
               {/if}
-            </div>
+            </button>
             {#if ADDABLE.has(category)}
               <button class="add" class:done={added.has(key(e))} disabled={!$canEditBuild} onclick={() => add(e)}>
                 {added.has(key(e)) ? (ADD_VERB[category] ?? '✓ Added') : '+ Add'}
@@ -163,6 +189,17 @@
               >
                 Variant…
               </button>
+            {/if}
+            {#if expanded.has(key(e))}
+              {@const d = description(e)}
+              <div class="detail">
+                {#each d.meta as m}<p class="dmeta"><span class="k">{m.label}</span> {m.value}</p>{/each}
+                {#if d.html.trim()}
+                  <div class="desc">{@html d.html}</div>
+                {:else}
+                  <p class="muted">No description.</p>
+                {/if}
+              </div>
             {/if}
           </li>
         {:else}
@@ -197,10 +234,18 @@
   .count { font-size: 0.8rem; color: var(--muted); padding: 0.25rem 0; position: sticky; top: 0; background: var(--bg); }
   .muted { color: var(--muted); }
   ul { list-style: none; margin: 0; padding: 0; }
-  li { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.2rem; border-bottom: 1px solid var(--line); }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.4rem 0.2rem; border-bottom: 1px solid var(--line); }
   .ic { color: var(--muted); flex: none; display: inline-flex; }
   .ic :global(.icon) { width: 1.2rem; height: 1.2rem; }
-  .info { flex: 1; min-width: 0; }
+  .info { flex: 1; min-width: 0; font: inherit; color: inherit; text-align: left; background: none; border: none; padding: 0; cursor: pointer; }
+  .info:hover .nm { color: var(--accent); }
+  .detail { flex-basis: 100%; font-size: 0.85rem; line-height: 1.45; padding: 0.1rem 0 0.3rem 1.8rem; }
+  .dmeta { margin: 0.1rem 0; }
+  .dmeta .k { font-weight: 600; }
+  .desc :global(p) { margin: 0.35rem 0; }
+  .desc :global(.detail-h) { margin: 0.5rem 0 0.1rem; }
+  .desc :global(table) { border-collapse: collapse; font-size: 0.8rem; margin: 0.4rem 0; }
+  .desc :global(th), .desc :global(td) { border: 1px solid var(--line); padding: 0.15rem 0.4rem; text-align: left; }
   .nm { font-weight: 600; }
   .meta { display: block; font-size: 0.75rem; color: var(--muted); text-transform: capitalize; }
   .tags { display: inline-flex; flex-wrap: wrap; gap: 0.15rem; margin-top: 0.1rem; color: var(--muted); }
