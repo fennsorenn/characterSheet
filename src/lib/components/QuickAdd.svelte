@@ -1,6 +1,7 @@
 <script lang="ts">
   import { canEditBuild } from '../stores/mode.js';
-  import { searchIndex } from '../stores/catalog.js';
+  import { searchIndex, catalogState } from '../stores/catalog.js';
+  import { openBrowse } from '../stores/browse.js';
   import { addInventoryItem, addSpell, addCustomFeature } from '../stores/character.js';
   import type { Category, SearchHit } from '../data/index.js';
 
@@ -17,6 +18,10 @@
 
   const CATEGORY: Record<Kind, Category | null> = { item: 'item', spell: 'spell', feature: null };
   const NOUN = { item: 'item', spell: 'spell', feature: 'feature' } as const;
+  // Where "Browse…" opens the full catalogue. Features have no catalogue of
+  // their own (they arrive via a race, class, background or feat), so the
+  // Features list browses feats — the one feature source a player adds directly.
+  const BROWSE: Record<Kind, Category> = { item: 'item', spell: 'spell', feature: 'feat' };
 
   let query = $state('');
   let open = $state(false);
@@ -55,12 +60,17 @@
 
 {#if $canEditBuild}
 <div class="quickadd">
-  <input
-    placeholder={`Quick add ${NOUN[kind]}…`}
-    bind:value={query}
-    onfocus={() => (open = true)}
-    onkeydown={onKeydown}
-  />
+  <div class="field">
+    <input
+      placeholder={`Quick add ${NOUN[kind]}…`}
+      bind:value={query}
+      onfocus={() => (open = true)}
+      onkeydown={onKeydown}
+    />
+    {#if $catalogState.catalog}
+      <button class="browse" title={`Browse all ${BROWSE[kind]}s`} onclick={() => openBrowse(BROWSE[kind])}>Browse…</button>
+    {/if}
+  </div>
   {#if open && query.trim()}
     <ul class="menu">
       {#each hits as hit (hit.entry.name + hit.entry.source)}
@@ -83,7 +93,10 @@
 
 <style>
   .quickadd { position: relative; margin-top: 0.6rem; }
+  .field { display: flex; gap: 0.35rem; }
   .quickadd input {
+    flex: 1;
+    min-width: 0;
     width: 100%;
     box-sizing: border-box;
     font: inherit;
@@ -95,6 +108,18 @@
     color: var(--fg);
   }
   .quickadd input:focus { outline: none; border-color: var(--accent); }
+  .browse {
+    flex: none;
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .browse:hover { border-color: var(--accent); color: var(--accent); }
   .menu {
     list-style: none;
     margin: 0.25rem 0 0;
