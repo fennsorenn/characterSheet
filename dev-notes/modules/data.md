@@ -38,6 +38,11 @@ not loaded leaves dangling refs. Detection and loading:
 
 - `character/sources.ts` (pure): `allRefs` collects the character's refs,
   including the subclass ref when `ClassEntry.subclassSource` is known.
+  Enabled optional class-feature variants count too: they exist only as
+  `variantChoices` keys (`variantKeyOf` in `features.ts`, lowercased
+  `name|source|level`), so the source is parsed from the right (names may
+  contain `|`) and read last, letting a properly cased id from another ref win
+  for display. Disabled variants are ignored.
   `subclassSource` (optional, `schema.ts`) is set by the subclass picker in
   `CharacterBuild.svelte` from the exact option picked, since short names
   collide across sources (PHB/XPHB "Life"). `fillSubclassSources` backfills it
@@ -61,6 +66,8 @@ not loaded leaves dangling refs. Detection and loading:
   uses the loader rather than its own download logic.
 - Known gap: catalog subclass lookups in `features.ts`, `spellChoices.ts`,
   `optionalChoices.ts`, `featureResources.ts` still match class + name only.
+- Non-goal (deliberate): active `conditions` are stored as bare names with no
+  source, so a homebrew condition from an unloaded source is not flagged.
 - Tests: `sources.test.ts`, `repoIndex.test.ts`, `sourceLoader.test.ts`;
   `e2e/specs/missing-sources.e2e.mjs` stubs the network with `page.route`.
 
