@@ -73,6 +73,7 @@ server/ (store.mjs JSON file, events SSE, GM link API, status/summary)        pr
 | Prerelease/homebrew overlays from content repos | implemented | `data/overlay*.ts`, `data/repoIndex.ts`, `PrereleaseManager.svelte` |
 | Browse & Import overlay (search, facets, add) | implemented | `components/import/BrowseImport.svelte` |
 | Browse & Import: click a result row to expand its description | implemented | `BrowseImport.svelte`; spells/items use `render/detail.ts` `detailContent` (meta lines + HTML), other categories `renderEntriesHtml`. Spec: `e2e/specs/browse-expand.e2e.mjs` |
+| Missing content-source detection + one-click load | implemented | `character/sources.ts` (refs incl. subclass via `ClassEntry.subclassSource`), `stores/sourceLoader.ts`, `MissingSourcesBanner.svelte` above the sheet, `SourceLoadButton.svelte`, `CharacterSources.svelte`. See [modules/data.md](modules/data.md#missing-content-sources). Spec: `e2e/specs/missing-sources.e2e.mjs`. Known gap: catalog subclass lookups (`features.ts`, `spellChoices.ts`, `optionalChoices.ts`, `featureResources.ts`) match class + name only and ignore `subclassSource`. |
 | Explainable numbers + buff mode | implemented | `calc`, `ExplainPopover.svelte`, `stores/ui.ts` |
 | Templates per screen category, block variants/options | implemented | `layout`, `stores/layout.ts` |
 | Edit / Play / Read modes | implemented | `stores/mode.ts` |

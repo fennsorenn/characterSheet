@@ -25,10 +25,44 @@ Status: implemented. Public surface is `index.ts`; the reactive wrapper is
    JSON (prerelease/UA/homebrew) parsed into the same shape, tagged with a
    `sourceId`, and composed *on top of* the base (`composeCatalog` is pure and
    additive). `repoIndex.ts` browses a content repo via its `_generated` index
-   files. Overlays survive a base-dataset reload.
+   files. Overlays survive a base-dataset reload. `findRepoSource(index, id)` looks a source id
+   up in a repo index (case-insensitive id match; abbreviations deliberately not matched).
 6. **Query**: `search.ts` (`SearchIndex`, linear scored scan: exact > prefix >
    word-boundary > substring) and `facets.ts` (OR within a facet, AND across;
    counts respect other active filters) back quick-add and Browse & Import.
+
+## Missing content sources
+
+The character references catalog entries by name + source, so a source that is
+not loaded leaves dangling refs. Detection and loading:
+
+- `character/sources.ts` (pure): `allRefs` collects the character's refs,
+  including the subclass ref when `ClassEntry.subclassSource` is known.
+  `subclassSource` (optional, `schema.ts`) is set by the subclass picker in
+  `CharacterBuild.svelte` from the exact option picked, since short names
+  collide across sources (PHB/XPHB "Life"). `fillSubclassSources` backfills it
+  for older documents (returns the same object when nothing changes);
+  `unresolvedSubclasses` lists subclasses not in the catalog with no recorded
+  source ("source unknown"); `findSubclass` is the lookup helper.
+- `stores/character.ts`: `learnSources()` runs on both catalog and character
+  changes — fills subclass sources, then `captureSourceLinks`. Derived store
+  `unresolvedCharacterSubclasses`.
+- `stores/sourceLoader.ts`: a per-source `SourcePlan` state machine
+  (checking → ready via saved link | ready via repo | unavailable; loading →
+  failed with retry). Resolution order: the character's saved link, then
+  `REPO_PRESETS` (unearthed-arcana, homebrew) indexes, cached per session.
+  API: `planMissing`, `loadSource`, `loadAllSources`, `needsPlan`,
+  `isLoadable`. Repo-loaded overlays carry their file URL, so
+  `captureSourceLinks` then records the link on the character.
+- UI: `MissingSourcesBanner.svelte` (in `SheetView` when a catalog is loaded)
+  with per-source Load, "Load all (n)" when more than one is loadable, and
+  "Find source…" (opens the data panel) for unknown-source subclasses.
+  `SourceLoadButton.svelte` is shared with `CharacterSources.svelte`, which
+  uses the loader rather than its own download logic.
+- Known gap: catalog subclass lookups in `features.ts`, `spellChoices.ts`,
+  `optionalChoices.ts`, `featureResources.ts` still match class + name only.
+- Tests: `sources.test.ts`, `repoIndex.test.ts`, `sourceLoader.test.ts`;
+  `e2e/specs/missing-sources.e2e.mjs` stubs the network with `page.route`.
 
 ## Extending
 
