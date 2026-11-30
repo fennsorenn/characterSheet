@@ -41,6 +41,8 @@ import {
   type RestType,
   type Skill,
   type SpellStatus,
+  spellStatus,
+  isFavoriteSpell,
   uniqueCustomFeatureName,
   featureMetaKey,
   CUSTOM_SOURCE,
@@ -1040,11 +1042,25 @@ export function addSpell(ref: CatalogRef) {
   });
 }
 
+/**
+ * Set whether a spell is prepared. Leaves its favorite mark alone; a spell
+ * still carrying the legacy `'favorite'` status keeps being a favorite.
+ */
 export function setSpellStatus(index: number, status: SpellStatus) {
   update((c) => ({
     ...c,
     spells: c.spells.map((s, n) =>
-      n === index ? { ...s, status, prepared: undefined } : s
+      n === index ? { ...s, status, favorite: isFavoriteSpell(s) || undefined, prepared: undefined } : s
+    )
+  }));
+}
+
+/** Mark or unmark a spell as a favorite. Leaves whether it is prepared alone. */
+export function setSpellFavorite(index: number, favorite: boolean) {
+  update((c) => ({
+    ...c,
+    spells: c.spells.map((s, n) =>
+      n === index ? { ...s, status: spellStatus(s), favorite: favorite || undefined, prepared: undefined } : s
     )
   }));
 }

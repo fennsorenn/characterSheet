@@ -130,12 +130,18 @@ export interface InventoryItem extends CatalogRef {
 /** Max items a character can be attuned to at once (5e). */
 export const ATTUNEMENT_LIMIT = 3;
 
-/** How a spell sits in the spellbook (mutually exclusive). */
-export type SpellStatus = 'known' | 'prepared' | 'favorite';
+/** Whether a spell is prepared. Being a favorite is separate — see {@link SpellRef.favorite}. */
+export type SpellStatus = 'known' | 'prepared';
 
 export interface SpellRef extends CatalogRef {
-  /** Preparation status; defaults to 'known'. */
-  status?: SpellStatus;
+  /**
+   * Preparation status; defaults to 'known'. Older documents may hold
+   * 'favorite' here, from when favorite and prepared were one exclusive status;
+   * {@link spellStatus} and {@link isFavoriteSpell} read that as known + favorite.
+   */
+  status?: SpellStatus | 'favorite';
+  /** Marked to keep handy. Independent of whether the spell is prepared. */
+  favorite?: boolean;
   /** If granted by a feature/item: the source. Doesn't count toward limits. */
   grantedBy?: string;
   /** @deprecated legacy flag, migrated to `status` on read. */
@@ -144,9 +150,15 @@ export interface SpellRef extends CatalogRef {
   description?: string;
 }
 
-/** Effective status, migrating the legacy `prepared` flag. */
+/** Effective status, migrating the legacy `prepared` flag and `'favorite'` status. */
 export function spellStatus(ref: SpellRef): SpellStatus {
+  if (ref.status === 'favorite') return 'known';
   return ref.status ?? (ref.prepared ? 'prepared' : 'known');
+}
+
+/** Whether a spell is a favorite, reading the legacy `'favorite'` status too. */
+export function isFavoriteSpell(ref: SpellRef): boolean {
+  return ref.favorite ?? ref.status === 'favorite';
 }
 
 /** When a spent resource recovers. */

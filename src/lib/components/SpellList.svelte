@@ -1,6 +1,6 @@
 <script lang="ts">
   import { canEditBuild, canEditPlay } from '../stores/mode.js';
-  import { character, graph, setSpellStatus, setSpellGranted, removeSpell } from '../stores/character.js';
+  import { character, graph, setSpellStatus, setSpellFavorite, setSpellGranted, removeSpell } from '../stores/character.js';
   import { catalogLookup, catalogState } from '../stores/catalog.js';
   import { openDetail } from '../stores/detail.js';
   import { openCustomEntry } from '../stores/customEntry.js';
@@ -10,6 +10,7 @@
   import {
     spellTags,
     spellStatus,
+    isFavoriteSpell,
     grantedSpellsFromItems,
     featureGrantedSpells,
     choiceGrantedSpells,
@@ -43,7 +44,9 @@
     index: number | null; // null = derived from an equipped item
     name: string;
     source: string;
-    status: 'known' | 'prepared' | 'favorite';
+    status: 'known' | 'prepared';
+    /** Independent of `status`: a prepared spell can be a favorite too. */
+    favorite: boolean;
     grantedBy?: string;
     level: string;
     levelNum: number;
@@ -90,6 +93,7 @@
         name: s.name,
         source: s.source,
         status: spellStatus(s),
+        favorite: isFavoriteSpell(s),
         grantedBy: s.grantedBy ?? grantBy.get(spellKey(s.name, s.source))
       })),
       ...granted
@@ -99,6 +103,7 @@
           name: g.name,
           source: g.source,
           status: 'known' as const,
+          favorite: false,
           grantedBy: g.grantedBy
         }))
     ];
@@ -125,7 +130,7 @@
       cantrips: nonG.filter((r) => r.levelNum === 0).length,
       prepared: leveled.filter((r) => r.status === 'prepared').length,
       spellbook: leveled.length, // leveled spells known (cantrips counted separately)
-      favorite: nonG.filter((r) => r.status === 'favorite').length,
+      favorite: nonG.filter((r) => r.favorite).length,
       granted: rows.filter((r) => r.grantedBy).length
     };
   });
@@ -163,7 +168,8 @@
   const shown = $derived(
     rows.filter((r) => {
       if (statusFilter === 'granted' && !r.grantedBy) return false;
-      if (statusFilter !== 'granted' && statusFilter !== 'all') {
+      if (statusFilter === 'favorite' && (r.grantedBy || !r.favorite)) return false;
+      if (statusFilter === 'prepared' || statusFilter === 'known') {
         if (r.grantedBy || r.status !== statusFilter) return false;
       }
       if (selectedTags.size) {
@@ -288,11 +294,11 @@
               ><UiIcon name="check" /></button>
               <button
                 class="status fav"
-                class:on={r.status === 'favorite'}
+                class:on={r.favorite}
                 disabled={!$canEditPlay}
                 title="Favorite — keep handy"
-                onclick={() => setSpellStatus(r.index!, r.status === 'favorite' ? 'known' : 'favorite')}
-              ><UiIcon name="star" filled={r.status === 'favorite'} /></button>
+                onclick={() => setSpellFavorite(r.index!, !r.favorite)}
+              ><UiIcon name="star" filled={r.favorite} /></button>
             {/if}
             <button class="name" title="Show details" onclick={(e) => openSpellDetail(r, e.currentTarget)}>{r.name}</button>
             <span class="lvl">{r.level}</span>

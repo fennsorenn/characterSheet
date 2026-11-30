@@ -27,6 +27,7 @@ export {
   type SpellSlotLevel,
   type SpellStatus,
   spellStatus,
+  isFavoriteSpell,
   type Buff,
   type BuffModifier,
   type HitDicePool,
