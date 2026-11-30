@@ -1,6 +1,6 @@
 <script lang="ts">
   import { canEditBuild, canEditPlay } from '../stores/mode.js';
-  import { character, rest, spendHitDie, adjustHitDie } from '../stores/character.js';
+  import { character, rest, newDay, spendHitDie, adjustHitDie } from '../stores/character.js';
   import { conModifier, hpGainAverage, totalHpGain } from '../character/index.js';
   import { rollParts } from '../stores/dice.js';
   import { rollTerms } from '../dice/dice.js';
@@ -46,6 +46,12 @@
     <span class="rests">
       <button disabled={!$canEditPlay} onclick={() => rest('short')}>Short rest</button>
       <button class="long" disabled={!$canEditPlay} onclick={() => rest('long')}>Long rest</button>
+      <button
+        class="day"
+        disabled={!$canEditPlay}
+        title="Recharge what comes back daily — e.g. item charges regained at dawn"
+        onclick={newDay}
+      >New day</button>
     </span>
   </header>
 
@@ -94,7 +100,7 @@
   .block { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; }
   .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
   h3 { margin: 0; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-  .rests { display: flex; gap: 0.4rem; }
+  .rests { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .rests button { font: inherit; font-size: 0.75rem; padding: 0.2rem 0.5rem; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 5px; cursor: pointer; }
   .rests .long { border-color: var(--accent); color: var(--accent); }
   .dice { display: flex; flex-direction: column; gap: 0.35rem; }

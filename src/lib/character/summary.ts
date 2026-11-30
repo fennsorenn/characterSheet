@@ -1,6 +1,6 @@
 import { ABILITIES, SKILLS, skillNodeId, type Ability, type Skill } from './abilities.js';
 import { maxNumeric, memberLabel, setMembers, type GrantPool, type SetCategory } from './grants.js';
-import { totalLevel, type Character, type RestType } from './schema.js';
+import { totalLevel, type Character, type RechargeType } from './schema.js';
 import type { FeatureResource } from './featureResources.js';
 import type { SpellSlotInfo } from './spellSlots.js';
 
@@ -26,7 +26,7 @@ export interface SummaryResource {
   key: string;
   name: string;
   max: number;
-  recharge: RestType;
+  recharge: RechargeType;
   kind: 'custom' | 'feature';
 }
 

@@ -117,6 +117,11 @@ export interface InventoryItem extends CatalogRef {
   attuned?: boolean;
   /** Whether the character is proficient with this weapon (defaults true). */
   proficient?: boolean;
+  /**
+   * Spent charges, for an item whose catalog entry has charges (Winged Boots,
+   * wands, staffs). Kept on the row so it follows the item into a container.
+   */
+  chargesUsed?: number;
   /** User-chosen display name overriding the catalog name (rename). */
   label?: string;
   /**
@@ -165,6 +170,13 @@ export function isFavoriteSpell(ref: SpellRef): boolean {
 export type RestType = 'short' | 'long';
 
 /**
+ * When a tracked pool recovers: on a rest, or on a new day ("regains charges
+ * daily at dawn"). A new day is its own event — the "New day" button — not a
+ * long rest, so a party that rests twice in a day doesn't double-recharge.
+ */
+export type RechargeType = RestType | 'day';
+
+/**
  * A limited-use feature tracked as a pool of uses — Action Surge, Channel
  * Divinity, Bardic Inspiration, Ki, Rage, etc. `used` counts spent uses;
  * remaining = max - used. Recovers on the matching rest.
@@ -174,7 +186,12 @@ export interface Resource {
   name: string;
   max: number;
   used: number;
-  recharge: RestType;
+  recharge: RechargeType;
+  /**
+   * How many uses come back when it recharges: a dice expression ("1d4",
+   * "1d6+1") rolled at the time, or a number. Absent means all of them.
+   */
+  rechargeAmount?: string;
 }
 
 /** One spell-slot level: how many slots and how many are spent. */

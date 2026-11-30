@@ -4,6 +4,9 @@ import { writable, derived, readable, get } from 'svelte/store';
 import {
   ABILITIES,
   applyRest,
+  applyNewDay,
+  itemChargePools,
+  type ItemChargePool,
   applyAdjustment,
   adjustmentValue,
   applyLevelUp,
@@ -73,6 +76,7 @@ import {
   type OverrideKind
 } from '../character/overrides.js';
 import { catalogLookup, catalogState, loadedSources } from './catalog.js';
+import { rollExpr } from './dice.js';
 import { loadLocal, saveLocal } from './characters.js';
 import { apiGetCharacter, apiPutCharacter, characterEventsUrl } from '../api/client.js';
 import { createServerSync, type ServerSync } from './serverSync.js';
@@ -279,6 +283,21 @@ export const characterSummary = derived(
   ([$c, $g, $grants, $slots, $fr, $cat]): CharacterSummary | undefined =>
     $cat.catalog ? computeSummary({ character: $c, graph: $g, grants: $grants, slots: $slots, featureResources: $fr }) : undefined
 );
+
+/** Charge pools of carried items (wands, staffs, Winged Boots, …). */
+export const itemChargeList = derived([store, catalogLookup], ([$c, $lookup]): ItemChargePool[] =>
+  itemChargePools($c, (name, source) => $lookup.getItem(name, source))
+);
+
+/** Set an item's spent charges (clamped to [0, max]). */
+export function setItemChargesUsed(itemId: string, used: number, max: number) {
+  update((c) => ({
+    ...c,
+    inventory: c.inventory.map((it) =>
+      it.id === itemId ? { ...it, chargesUsed: Math.min(Math.max(0, used), max) || undefined } : it
+    )
+  }));
+}
 
 /** Set spent uses of an implicit feature resource (clamped to [0, max]). */
 export function setFeatureResourceUsed(key: string, used: number, max: number) {
@@ -1207,8 +1226,26 @@ export function setExhaustion(level: number) {
 
 // --- Rest & level up ---
 
+/**
+ * What recharging needs from the live app: the catalog's item lookup (for item
+ * charges) and a roll that goes through the dice roller, so a "regains 1d4
+ * charges" recovery shows in the log like any other roll.
+ */
+function rechargeContext() {
+  const lookup = get(catalogLookup);
+  return {
+    getItem: (name: string, source: string) => lookup.getItem(name, source),
+    roll: (expr: string, label: string) => rollExpr(expr, label)?.parts[0]?.total ?? 0
+  };
+}
+
 export function rest(type: RestType) {
-  update((c) => applyRest(c, type));
+  update((c) => applyRest(c, type, rechargeContext()));
+}
+
+/** A new day: daily resources and item charges ("at dawn") recover. */
+export function newDay() {
+  update((c) => applyNewDay(c, rechargeContext()));
 }
 
 export function levelUp(plan: LevelUpPlan) {

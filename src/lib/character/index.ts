@@ -24,6 +24,7 @@ export {
   type CharacterModifier,
   type Resource,
   type RestType,
+  type RechargeType,
   type SpellSlotLevel,
   type SpellStatus,
   spellStatus,
@@ -36,7 +37,13 @@ export {
   type NoteNode,
   isNoteFolder
 } from './schema.js';
-export { applyRest } from './rest.js';
+export { applyRest, applyNewDay, type RechargeContext } from './rest.js';
+export {
+  itemChargeInfo,
+  itemChargePools,
+  type ItemChargeInfo,
+  type ItemChargePool
+} from './itemCharges.js';
 export { applyAdjustment, adjustmentValue } from './adjustments.js';
 export {
   hpGainAverage,

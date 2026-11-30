@@ -210,6 +210,8 @@ without the rules data):
 - `pact` is `null` without warlock levels.
 - `kind: "feature"` resources (Channel Divinity, Rage, …) and slot maxima come
   from the summary; before the first summary is saved they are missing / 0.
+- `recharge` is `"short"`, `"long"` or `"day"` (recovers on a new day, e.g.
+  "regains charges daily at dawn"; only player-added resources use it).
 
 ## Summary
 

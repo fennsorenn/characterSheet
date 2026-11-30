@@ -8,7 +8,9 @@
     removeInventoryItem,
     renameInventoryItem,
     toggleContainer,
-    dropInventoryItem
+    dropInventoryItem,
+    itemChargeList,
+    setItemChargesUsed
   } from '../stores/character.js';
   import { catalogLookup } from '../stores/catalog.js';
   import { openDetail } from '../stores/detail.js';
@@ -31,6 +33,7 @@
     type DropPosition
   } from '../character/inventory.js';
   import CoinFields from './CoinFields.svelte';
+  import PipTracker from './PipTracker.svelte';
 
   let {
     variant = 'full',
@@ -171,6 +174,8 @@
     else if (e.key === 'Escape') editingIndex = null;
   }
 
+  // Charge pools by inventory row id, so a row can show its own charges.
+  const chargesById = $derived(new Map($itemChargeList.map((p) => [p.itemId, p])));
   const attunedCount = $derived($character.inventory.filter((i) => i.attuned).length);
   const needsAttune = (name: string, source: string) =>
     !!$catalogLookup.getItem(name, source)?.reqAttune;
@@ -220,6 +225,7 @@
   {@const note = effectNote(item.name, item.source)}
   {@const ic = iconFor(item.name, item.source)}
   {@const open = item.id ? containerOpen($character, item.id) : true}
+  {@const charges = item.id ? chargesById.get(item.id) : undefined}
   <li class:is-container={item.isContainer}>
     <div
       class="row"
@@ -288,6 +294,11 @@
           title={item.attuned ? 'Attuned' : 'Attune'}
           onclick={() => toggleAttuned(i)}
         ><UiIcon name="star" filled={item.attuned} size="0.9em" /></button>
+      {/if}
+      {#if charges}
+        <span class="charges" data-volatile="frequent" title="Charges{charges.recharge ? ` — regain ${charges.amount ?? 'all'} ${charges.recharge === 'day' ? `at ${charges.rechargeLabel ?? 'dawn'}` : 'on a long rest'}` : ''}">
+          <PipTracker max={charges.max} used={charges.used} locked={!$canEditPlay} onSet={(u) => setItemChargesUsed(charges.itemId, u, charges.max)} />
+        </span>
       {/if}
       <span class="src">{item.source}</span>
       {#if note}<span class="note">{note}</span>{/if}
@@ -393,6 +404,7 @@
   li { padding: 0.25rem 0; border-bottom: 1px solid var(--line); }
   .row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.5rem; }
   .qty { width: 2.5ch; flex: none; }
+  .charges { flex: none; display: inline-flex; }
   .itemicon { color: var(--muted); display: inline-flex; flex: none; }
   .itemicon :global(.icon) { width: 1.05rem; height: 1.05rem; }
   .name { flex: 1; min-width: 6ch; text-align: left; background: none; border: none; padding: 0; color: var(--fg); font: inherit; cursor: pointer; overflow-wrap: anywhere; }
