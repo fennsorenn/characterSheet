@@ -151,3 +151,32 @@ describe('subclass sources', () => {
     expect(unresolvedSubclasses(cassius({ subclassSource: 'UAClericFate' }), [])).toEqual([]);
   });
 });
+
+describe('optional class-feature variants', () => {
+  const withVariants = (variantChoices: Record<string, boolean>) =>
+    createCharacter({
+      name: 'V',
+      classes: [{ name: 'Fighter', source: 'XPHB', level: 5, hitDie: 10 }],
+      variantChoices
+    });
+
+  it('counts the source of an enabled variant', () => {
+    const c = withVariants({ 'martial versatility|brewfighter|4': true });
+    expect(referencedSources(c)).toEqual(['XPHB', 'brewfighter']);
+    expect(missingSources(c, ['xphb']).map((s) => s.id)).toEqual(['brewfighter']);
+  });
+
+  it('ignores variants that are switched off', () => {
+    expect(referencedSources(withVariants({ 'martial versatility|brewfighter|4': false }))).toEqual(['XPHB']);
+  });
+
+  it('prefers a properly cased id from another ref', () => {
+    const c = createCharacter({
+      name: 'V',
+      classes: [{ name: 'Fighter', source: 'XPHB', level: 5, hitDie: 10 }],
+      feats: [{ name: 'Brew Feat', source: 'BrewFighter' }],
+      variantChoices: { 'martial versatility|brewfighter|4': true }
+    });
+    expect(referencedSources(c)).toEqual(['XPHB', 'BrewFighter']);
+  });
+});

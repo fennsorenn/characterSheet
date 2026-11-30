@@ -44,6 +44,15 @@ function allRefs(character: Character): CatalogRef[] {
   ]) {
     for (const r of Object.values(rec ?? {})) push(r);
   }
+  // Enabled optional class-feature variants are stored only as a
+  // `name|source|level` key (see variantKeyOf), lowercased — so they come last,
+  // letting a properly cased id from any other ref name the source. Parsed
+  // from the right, since a feature name could itself contain "|".
+  for (const [key, on] of Object.entries(character.variantChoices ?? {})) {
+    if (!on) continue;
+    const parts = key.split('|');
+    if (parts.length >= 3) push({ name: parts.slice(0, -2).join('|'), source: parts[parts.length - 2] });
+  }
   return refs;
 }
 
